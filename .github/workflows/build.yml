@@ -20,10 +20,9 @@ jobs:
           gradle-version: '9.8.2'
 
       - name: Build
-        working-directory: xaeroregions-fabric-26.3
         run: gradle build --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
           name: xaeroregions-fabric-jar
-          path: xaeroregions-fabric-26.3/build/libs/*.jar
+          path: build/libs/*.jar
