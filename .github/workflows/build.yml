@@ -20,9 +20,20 @@ jobs:
           gradle-version: '9.8.2'
 
       - name: Build
-        run: gradle build --stacktrace
+        run: |
+          FILE=$(find . -name build.gradle -not -path './.git/*' | head -n 1)
+          echo "Found: $FILE"
+          cd "$(dirname "$FILE")"
+          gradle build --stacktrace
+
+      - name: Collect jars
+        if: always()
+        run: |
+          mkdir -p out
+          find . -path '*/build/libs/*.jar' -exec cp {} out/ \;
 
       - uses: actions/upload-artifact@v4
         with:
           name: xaeroregions-fabric-jar
-          path: build/libs/*.jar
+          path: out/*.jar
+          if-no-files-found: warn
