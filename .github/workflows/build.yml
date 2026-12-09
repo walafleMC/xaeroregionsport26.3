@@ -1,0 +1,89 @@
+name: Build mod
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.2'
+
+      - name: Build
+        run: |
+          FILE=$(grep -rl "net.fabricmc.fabric-loom" --include=build.gradle . | head -n 1)
+          echo "Found: $FILE"
+          cd "$(dirname "$FILE")"
+          gradle build --stacktrace
+
+      - name: Dump API signatures
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p out
+          find_jar() {
+            for j in $(find ~/.gradle ~/.cache -name '*.jar' 2>/dev/null); do
+              if unzip -l "$j" 2>/dev/null | grep -q "$1"; then echo "$j"; return; fi
+            done
+          }
+          MC=$(find_jar 'net/minecraft/client/Minecraft.class')
+          FAPI=$(find_jar 'net/fabricmc/fabric/api/client/screen/v1/ScreenEvents.class')
+          echo "MC jar: $MC" | tee out/api-dump.txt
+          echo "Fabric API jar: $FAPI" | tee -a out/api-dump.txt
+          if [ -n "$MC" ]; then
+            javap -public -cp "$MC" \
+              net.minecraft.client.Minecraft \
+              net.minecraft.client.gui.Gui \
+              net.minecraft.client.gui.GuiGraphicsExtractor \
+              net.minecraft.client.gui.screens.Screen \
+              net.minecraft.client.gui.components.AbstractWidget \
+              net.minecraft.client.gui.components.EditBox \
+              net.minecraft.client.input.MouseButtonEvent \
+              net.minecraft.client.input.KeyEvent \
+              com.mojang.blaze3d.platform.Window \
+              net.minecraft.world.level.saveddata.SavedDataType \
+              net.minecraft.util.datafix.DataFixTypes \
+              net.minecraft.server.permissions.Permissions \
+              net.minecraft.server.network.ServerGamePacketListenerImpl \
+              net.minecraft.client.player.LocalPlayer >> out/api-dump.txt 2>&1 || true
+          fi
+          if [ -n "$FAPI" ]; then
+            javap -public -cp "$FAPI" \
+              net.fabricmc.fabric.api.client.screen.v1.ScreenEvents \
+              net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents \
+              net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents >> out/api-dump.txt 2>&1 || true
+          fi
+          FH=$(find_jar 'net/fabricmc/fabric/api/client/rendering/v1/hud/HudElementRegistry.class')
+          if [ -n "$FH" ]; then
+            javap -public -cp "$FH" net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement >> out/api-dump.txt 2>&1 || true
+          fi
+
+      - name: Collect jars
+        if: always()
+        run: |
+          mkdir -p out
+          find . -path '*/build/libs/*.jar' -exec cp {} out/ \;
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xaeroregions-fabric-jar
+          path: out/*.jar
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-dump
+          path: out/api-dump.txt
+          if-no-files-found: ignore
