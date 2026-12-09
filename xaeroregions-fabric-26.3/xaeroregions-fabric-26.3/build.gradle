@@ -1,0 +1,67 @@
+plugins {
+    // Minecraft 26.1+ is unobfuscated: use the non-remap Loom plugin. No `mappings`, no `modImplementation`.
+    // Loom version: check https://fabricmc.net/develop (26.3 builds were seen with 1.19-SNAPSHOT).
+    id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT'
+    id 'org.jetbrains.kotlin.jvm' version "${kotlin_plugin_version}"
+    id 'idea'
+}
+
+version = project.mod_version
+group = project.mod_group_id
+
+base {
+    archivesName = "xaeroregions-fabric-${project.minecraft_version}"
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation "net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}"
+
+    // Optional integration jars. Put them in ./libs (they are NOT bundled into the mod jar).
+    //  - Xaero's World Map 1.46.x for Fabric 26.3  -> libs/xaeroworldmap-fabric-26.3-*.jar
+    //  - Traveler's Titles for Fabric 26.3          -> libs/travelerstitles-*.jar   (optional)
+    compileOnly fileTree(dir: 'libs', include: ['*.jar'])
+    // Uncomment to have the dev client load them:
+    // runtimeOnly fileTree(dir: 'libs', include: ['*.jar'])
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    // Minecraft 26.x requires Java 25.
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+kotlin {
+    jvmToolchain(25)
+}
+
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    compilerOptions {
+        freeCompilerArgs.add('-Xjvm-default=all')
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+test {
+    useJUnitPlatform()
+}
