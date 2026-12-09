@@ -1,7 +1,0 @@
-{
-  "xaeroregions.button.names_on": "区域名称：开",
-  "xaeroregions.button.names_off": "区域名称：关",
-  "xaeroregions.message.names_shown": "已显示区域名称",
-  "xaeroregions.message.names_hidden": "已隐藏区域名称",
-  "xaeroregions.message.no_permission": "你不符合服务器的区域编辑权限要求。"
-}

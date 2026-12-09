@@ -1,7 +1,0 @@
-{
-  "xaeroregions.button.names_on": "Названия: ВКЛ",
-  "xaeroregions.button.names_off": "Названия: ВЫКЛ",
-  "xaeroregions.message.names_shown": "Названия регионов включены",
-  "xaeroregions.message.names_hidden": "Названия регионов скрыты",
-  "xaeroregions.message.no_permission": "Вы не соответствуете требованиям сервера для редактирования регионов."
-}
